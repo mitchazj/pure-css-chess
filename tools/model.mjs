@@ -406,7 +406,7 @@ export function runMovegen(b, sys, { isLeaf, prevOrd, prevId, pvId, klId, repId 
     else if (pvId === id) raw = PV_ORD;
     else {
       let tac = 0;
-      if (chk >= 6) tac = 850;
+      if (chk >= 6) tac = 1250;
       else if (chk === 5) tac = 700;
       else if (chk === 4) tac = 520;
       else if (chk === 3 && cap >= dk) tac = 680;
@@ -694,7 +694,7 @@ export function searchCSSModel(rootBoard, cst = 15, { maxTicks = MAX_TICKS, w3 =
       pBs[p] = (pHit[p] === 1 && pIll[p] === 0) ? Math.max(bs[p], pV[p]) : bs[p];
       pAl[p] = (pHit[p] === 1 && pIll[p] === 0) ? Math.max(al[p], pV[p]) : al[p];
       pCut[p] = (pHit[p] === 1 && pIll[p] === 0 && pAl[p] >= be[p]) ? 1 : 0;
-      const cap = (pBs[p] <= -9000) ? (p === 0 ? 12 : 15)
+      const cap = (pBs[p] <= -9000 || (p === 0 && sIter === 3 && pBs[0] <= rootEv - 350)) ? (p === 0 ? 12 : 15)
         : (ck[p] === 1 ? CK_CAPS[p] : (sIter === 3 ? (p < w3.length ? w3[p] : 2) : w5[p]));
       pDone[p] = (pHit[p] === 1 && pIll[p] === 0 && (pCut[p] === 1 || pCn[p] >= cap)) ? 1 : 0;
       pRet[p] = (p > 0 && pDone[p] === 1 && pCut[p] === 0 && pBs[p] <= -9000) ? -1200 : pBs[p];

@@ -91,6 +91,16 @@ const PUZZLES = [
     fen: 'r1b1r1k1/pppp1ppp/8/8/4n3/2P5/PPP2PPP/RNBQK2R b KQ - 0 1',
     ok: (m) => m === 'e4c3',
   },
+  {
+    name: 'Petrov 4.Qe2 trap (do NOT retreat Ne4 into Nc6+!)',
+    fen: 'rnbqkb1r/pppp1ppp/8/4N3/4n3/8/PPPPQPPP/RNB1KB1R b KQkq - 1 4',
+    ok: (m) => !m.startsWith('e4'),
+  },
+  {
+    name: 'Open Petrov Qe2 trap (do NOT retreat Ne4 into Nc6+!)',
+    fen: 'r1bqkb1r/ppp2ppp/8/4N3/4n3/8/PPPPQPPP/RNB1K2R b KQkq - 0 6',
+    ok: (m) => !m.startsWith('e4'),
+  },
 ];
 
 const htmlBase = fs.readFileSync(HTML_PATH, 'utf8');

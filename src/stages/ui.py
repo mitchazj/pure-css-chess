@@ -166,7 +166,7 @@ h1 {{
 }}
 .check-tag {{
   color: #ff6b6b;
-  display: if(style(--vis-go: 0) and style(--vis-ai: 0) and style(--vis-in-check: 1): inline; else: none);
+  display: if(style(--vis-go: 0) and style(--vis-in-check: 1): inline; else: none);
   pointer-events: none;
 }}
 .meta-text {{

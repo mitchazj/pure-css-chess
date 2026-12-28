@@ -215,9 +215,11 @@ def emit_engine_decls() -> list[str]:
         "else: 0);"
     )
 
-    # Latch checked-king square in g1 to avoid stub-frame flicker.
+    # Latch checked-king square in g1 (including Black AI root on ai-st=1) to avoid stub flicker.
     decls.append(
-        "--next-chk-sq: if(style(--cm-go: 1) or style(--cur-ai-st > 0): -1; "
+        "--next-chk-sq: if(style(--cm-go: 1): -1; "
+        "style(--cur-ai-st: 1): if(style(--stub: 1): var(--cur-chk-sq); style(--in-check > 0): var(--ok-sq); else: -1); "
+        "style(--cur-ai-st > 1): var(--cur-chk-sq); "
         "style(--stub: 1) or style(--sys-active: 0): var(--cur-chk-sq); "
         "style(--in-check > 0): if(style(--flip-view: 1): --vflip(var(--ok-sq)); else: var(--ok-sq)); "
         "else: -1);"
@@ -378,7 +380,7 @@ def emit_engine_decls() -> list[str]:
         "--vis-depth: var(--cur-last-iter);",
         "--vis-last-from: var(--cur-lf);",
         "--vis-last-to: var(--cur-lt);",
-        "--vis-king-sq: if(style(--cur-ai-st > 0): -1; else: var(--cur-chk-sq));",
+        "--vis-king-sq: var(--cur-chk-sq);",
         "--vis-in-check: if(style(--vis-king-sq >= 0): 1; else: 0);",
     ]
 

@@ -28,6 +28,7 @@ def emit_props() -> list[str]:
         reg_prop("--lmr-ev-d", -15150),
         reg_prop("--p0-v-raw", 0),
         reg_prop("--p0-imp-d", -1),
+        reg_prop("--p0-drop-d", 1),
         reg_prop("--en-p400", 400),
         reg_prop("--our-p400", 400),
         reg_prop("--s-act", 0),
@@ -271,12 +272,18 @@ def emit_engine_decls() -> list[str]:
         decls.append(
             f"--p{p}-cut: if(style(--p{p}-hit: 1) and style(--p{p}-ill: 0) and style(--p{p}-cut-d >= 0): 1; else: 0);"
         )
-        # Widen cap when mated; clamp unexhausted cap returns to -1200.
+        # Widen cap when mated (or losing >=3.5p at D3 root); clamp unexhausted non-root mate returns.
         mate_cap = 12 if p == 0 else 15
         decls.append(f"--p{p}-mate-d: calc(var(--p{p}-bs) + 9000);")
-        decls.append(
-            f"--p{p}-cap: if(style(--p{p}-mate-d <= 0): {mate_cap}; style(--cur-ck{p}: 1): {ck_p}; style(--cur-s-iter: 3): {w3_p}; else: {w5_p});"
-        )
+        if p == 0:
+            decls.append("--p0-drop-d: calc(var(--p0-bs) - var(--cur-r-ev) + 350);")
+            decls.append(
+                f"--p0-cap: if(style(--p0-mate-d <= 0) or (style(--cur-s-iter: 3) and style(--p0-drop-d <= 0)): {mate_cap}; style(--cur-ck0: 1): {ck_p}; style(--cur-s-iter: 3): {w3_p}; else: {w5_p});"
+            )
+        else:
+            decls.append(
+                f"--p{p}-cap: if(style(--p{p}-mate-d <= 0): {mate_cap}; style(--cur-ck{p}: 1): {ck_p}; style(--cur-s-iter: 3): {w3_p}; else: {w5_p});"
+            )
         decls.append(
             f"--p{p}-done: if(style(--p{p}-hit: 1) and style(--p{p}-ill: 0) and (style(--p{p}-cut: 1) or style(--p{p}-cn >= var(--p{p}-cap))): 1; else: 0);"
         )

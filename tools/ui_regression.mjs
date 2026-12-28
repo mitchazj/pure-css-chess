@@ -129,7 +129,7 @@ const browser = await chromium.launch({
 });
 
 let passed = 0;
-const total = 7;
+const total = 8;
 function record(ok, label, detail) {
   if (ok) passed++;
   console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${label} — ${detail}`);
@@ -394,7 +394,7 @@ try {
     await page.close();
   }
 
-  // Test 7: Capped-reply false-mate immunity + discovered-check Queen-trap defense.
+  // Test 7: Capped-reply false-mate immunity + discovered-check / Petrov Queen-trap defenses.
   {
     const falseMateFens = [
       'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3',
@@ -408,11 +408,56 @@ try {
       if (Math.abs(res.score) >= 9000) falseMates++;
     }
     const trapFen = 'r1bqkb1r/ppp2ppp/2pn4/4N3/8/8/PPPP1PPP/RNBQR1K1 b kq - 0 1';
-    const { board: tb, cst: tc } = fenToBoard(trapFen);
-    const trapRes = searchCSSModel(tb, tc);
-    const trapOk = trapRes.move === 'c8e6' || trapRes.move === 'f8e7';
+    const petrovFen = 'rnbqkb1r/pppp1ppp/8/4N3/4n3/8/PPPPQPPP/RNB1KB1R b KQkq - 1 4';
+    const openPetrovFen = 'r1bqkb1r/ppp2ppp/8/4N3/4n3/8/PPPPQPPP/RNB1K2R b KQkq - 0 6';
+    const trapRes = searchCSSModel(fenToBoard(trapFen).board, fenToBoard(trapFen).cst);
+    const petrovRes = searchCSSModel(fenToBoard(petrovFen).board, fenToBoard(petrovFen).cst);
+    const openPetrovRes = searchCSSModel(fenToBoard(openPetrovFen).board, fenToBoard(openPetrovFen).cst);
+    const trapOk =
+      (trapRes.move === 'c8e6' || trapRes.move === 'f8e7') &&
+      !petrovRes.move.startsWith('e4') &&
+      !openPetrovRes.move.startsWith('e4');
     const ok = falseMates === 0 && trapOk;
-    record(ok, 'False-mate immunity & Queen-trap defense', `falseMates=${falseMates}/3 trapMove=${trapRes.move} (d${trapRes.depth}, ${trapRes.ticks}tk)`);
+    record(ok, 'False-mate immunity & Queen-trap defenses', `falseMates=${falseMates}/3 re1=${trapRes.move} petrov=${petrovRes.move} openPetrov=${openPetrovRes.move}`);
+  }
+
+  // Test 8: Red CHECK motif stays rock-solid while Black AI is in check (e.g. Bxf7+), clears on evasion.
+  {
+    const page = await browser.newPage();
+    await page.goto(HTML_URL, { waitUntil: 'load' });
+    await page.click('label[for="spd-turbo"]');
+    await page.waitForTimeout(80);
+    // 1.e4 e5 2.Bc4 Nf6 3.Bxf7+ (White puts Black AI in check!)
+    await clickSq(page, 'e2'); await waitSel(page, algToSq('e2')); await clickSq(page, 'e4'); await waitMc(page, 2);
+    await clickSq(page, 'f1'); await waitSel(page, algToSq('f1')); await clickSq(page, 'c4'); await waitMc(page, 4);
+    await clickSq(page, 'c4'); await waitSel(page, algToSq('c4')); await clickSq(page, 'f7');
+    // Wait for Black AI root check latch (ai-st=1 -> 2)
+    const t0 = Date.now();
+    while (Date.now() - t0 < 2000) {
+      const ui = await readUiFrame(page);
+      if (ui.ksq === algToSq('e8') && ui.ichk === 1) break;
+      await page.waitForTimeout(25);
+    }
+    await startRafMonitor(page);
+    await page.waitForTimeout(700);
+    const checkVisuals = await page.evaluate(() => ({
+      e8Bg: getComputedStyle(document.querySelector('.sq[data-s="4"]')).backgroundColor,
+      tagDisplay: getComputedStyle(document.querySelector('.check-tag')).display,
+    }));
+    const frames = await stopRafMonitor(page);
+    const drops = frames.filter((f) => f.ai === 1 && (f.ksq !== algToSq('e8') || f.ichk !== 1)).length;
+    await waitMc(page, 6);
+    await page.waitForTimeout(250);
+    const afterEvasion = await readUiFrame(page);
+    const ok =
+      frames.length >= 15 &&
+      drops === 0 &&
+      checkVisuals.e8Bg === 'rgb(217, 75, 79)' &&
+      checkVisuals.tagDisplay !== 'none' &&
+      afterEvasion.ksq === -1 &&
+      afterEvasion.ichk === 0;
+    record(ok, 'Red CHECK motif during AI search + clear', `frames=${frames.length} drops=${drops} e8Bg=${checkVisuals.e8Bg} tag=${checkVisuals.tagDisplay} postChk=${afterEvasion.ichk}`);
+    await page.close();
   }
 
   console.log(`\nUI REGRESSION SUMMARY: ${passed}/${total} passed`);

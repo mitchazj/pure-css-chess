@@ -1505,6 +1505,7 @@
 @property --lmr-ev-d { syntax: "<integer>"; inherits: false; initial-value: -15150; }
 @property --p0-v-raw { syntax: "<integer>"; inherits: false; initial-value: 0; }
 @property --p0-imp-d { syntax: "<integer>"; inherits: false; initial-value: -1; }
+@property --p0-drop-d { syntax: "<integer>"; inherits: false; initial-value: 1; }
 @property --en-p400 { syntax: "<integer>"; inherits: false; initial-value: 400; }
 @property --our-p400 { syntax: "<integer>"; inherits: false; initial-value: 400; }
 @property --s-act { syntax: "<integer>"; inherits: false; initial-value: 0; }
@@ -2199,7 +2200,7 @@
     else: calc(var(--cap) + var(--base) + var(--hg) - var(--dk)
       + if(style(--cap > 0) and style(--cap >= var(--dk)): calc(300 + var(--cap) - var(--t8)); else: 0)
       + if(style(--mg-kl-id: var(--id)): 250; else: 0)
-      + if(style(--chk >= 6): 850; style(--chk: 5): 700; style(--chk: 4): 520; style(--chk: 3) and style(--cap >= var(--dk)): 680; style(--chk: 2) and style(--cap >= var(--dk)): 220; style(--chk: 1) and style(--cap >= var(--dk)): 450; else: 0)
+      + if(style(--chk >= 6): 1250; style(--chk: 5): 700; style(--chk: 4): 520; style(--chk: 3) and style(--cap >= var(--dk)): 680; style(--chk: 2) and style(--cap >= var(--dk)): 220; style(--chk: 1) and style(--cap >= var(--dk)): 450; else: 0)
       - if(style(--mg-rep-id: var(--id)): 120; else: 0))
   ), 12000) + 1500) * 64 + var(--to));
   result: if(style(--k < var(--lim)): var(--k); else: -1);
@@ -4237,7 +4238,8 @@ body:has(#spd-eco:checked) .clock { animation-duration: 360ms; }
   --p0-cut-d: calc(var(--p0-al) - var(--cur-be0));
   --p0-cut: if(style(--p0-hit: 1) and style(--p0-ill: 0) and style(--p0-cut-d >= 0): 1; else: 0);
   --p0-mate-d: calc(var(--p0-bs) + 9000);
-  --p0-cap: if(style(--p0-mate-d <= 0): 12; style(--cur-ck0: 1): 8; style(--cur-s-iter: 3): 3; else: 5);
+  --p0-drop-d: calc(var(--p0-bs) - var(--cur-r-ev) + 350);
+  --p0-cap: if(style(--p0-mate-d <= 0) or (style(--cur-s-iter: 3) and style(--p0-drop-d <= 0)): 12; style(--cur-ck0: 1): 8; style(--cur-s-iter: 3): 3; else: 5);
   --p0-done: if(style(--p0-hit: 1) and style(--p0-ill: 0) and (style(--p0-cut: 1) or style(--p0-cn >= var(--p0-cap))): 1; else: 0);
   --p0-ret: var(--p0-bs);
   --s-finish-iter: if((style(--s-act: 1) and style(--cur-sd: 0)) or (style(--p0-hit: 1) and style(--p0-done: 1)): 1; else: 0);
@@ -4606,7 +4608,7 @@ body:has(#spd-eco:checked) .clock { animation-duration: 360ms; }
   --cst-clear: if(style(--cm-go: 0): 0; else: calc(if((style(--cur-cst: 1) or style(--cur-cst: 3) or style(--cur-cst: 5) or style(--cur-cst: 7) or style(--cur-cst: 9) or style(--cur-cst: 11) or style(--cur-cst: 13) or style(--cur-cst: 15)) and (style(--cm-from: 60) or style(--cm-from: 63) or style(--cm-to: 63)): 1; else: 0) + if((style(--cur-cst: 2) or style(--cur-cst: 3) or style(--cur-cst: 6) or style(--cur-cst: 7) or style(--cur-cst: 10) or style(--cur-cst: 11) or style(--cur-cst: 14) or style(--cur-cst: 15)) and (style(--cm-from: 60) or style(--cm-from: 56) or style(--cm-to: 56)): 2; else: 0) + if((style(--cur-cst: 4) or style(--cur-cst: 5) or style(--cur-cst: 6) or style(--cur-cst: 7) or style(--cur-cst: 12) or style(--cur-cst: 13) or style(--cur-cst: 14) or style(--cur-cst: 15)) and (style(--cm-from: 4) or style(--cm-from: 7) or style(--cm-to: 7)): 4; else: 0) + if(style(--cur-cst >= 8) and (style(--cm-from: 4) or style(--cm-from: 0) or style(--cm-to: 0)): 8; else: 0)));
   --next-cst: calc(var(--cur-cst) - var(--cst-clear));
   --next-go: if(not style(--cur-go: 0): var(--cur-go); style(--h-active: 1) and style(--h-has-move: 0): if(style(--in-check > 0): if(style(--cur-turn: 0): 2; else: 1); else: 3); style(--ai-no-move: 1): if(style(--in-check > 0): 1; else: 3); else: 0);
-  --next-chk-sq: if(style(--cm-go: 1) or style(--cur-ai-st > 0): -1; style(--stub: 1) or style(--sys-active: 0): var(--cur-chk-sq); style(--in-check > 0): if(style(--flip-view: 1): --vflip(var(--ok-sq)); else: var(--ok-sq)); else: -1);
+  --next-chk-sq: if(style(--cm-go: 1): -1; style(--cur-ai-st: 1): if(style(--stub: 1): var(--cur-chk-sq); style(--in-check > 0): var(--ok-sq); else: -1); style(--cur-ai-st > 1): var(--cur-chk-sq); style(--stub: 1) or style(--sys-active: 0): var(--cur-chk-sq); style(--in-check > 0): if(style(--flip-view: 1): --vflip(var(--ok-sq)); else: var(--ok-sq)); else: -1);
   --next-g0: calc(var(--next-turn) + var(--next-go) * 2 + var(--next-cst) * 8 + var(--next-last-gen) * 128 + (var(--next-sel) + 1) * 256);
   --next-g1: calc((var(--next-last-sq) + 1) + (var(--next-ep) + 1) * 128 + (var(--next-lf) + 1) * 16384 + (var(--next-lt) + 1) * 2097152 + var(--next-mc) * 268435456 + (var(--next-chk-sq) + 1) * 274877906944);
   --next-ai-st: if(not style(--cur-go: 0): 0; style(--cur-ai-st: 0) and style(--ai-enabled: 1) and (style(--cur-turn: 1) or style(--do-hmove: 1)): 1; style(--cur-ai-st: 1): 2; style(--cur-ai-st: 2) and style(--s-done-all: 1): 3; style(--cur-ai-st: 2): 2; else: 0);
@@ -4760,7 +4762,7 @@ body:has(#spd-eco:checked) .clock { animation-duration: 360ms; }
   --vis-depth: var(--cur-last-iter);
   --vis-last-from: var(--cur-lf);
   --vis-last-to: var(--cur-lt);
-  --vis-king-sq: if(style(--cur-ai-st > 0): -1; else: var(--cur-chk-sq));
+  --vis-king-sq: var(--cur-chk-sq);
   --vis-in-check: if(style(--vis-king-sq >= 0): 1; else: 0);
 }
 @keyframes latch-a {
@@ -5126,7 +5128,7 @@ h1 {
 }
 .check-tag {
   color: #ff6b6b;
-  display: if(style(--vis-go: 0) and style(--vis-ai: 0) and style(--vis-in-check: 1): inline; else: none);
+  display: if(style(--vis-go: 0) and style(--vis-in-check: 1): inline; else: none);
   pointer-events: none;
 }
 .meta-text {

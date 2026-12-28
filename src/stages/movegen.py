@@ -245,7 +245,7 @@ def emit_fns() -> list[str]:
     else: calc(var(--cap) + var(--base) + var(--hg) - var(--dk)
       + if(style(--cap > 0) and style(--cap >= var(--dk)): calc(300 + var(--cap) - var(--t8)); else: 0)
       + if(style(--mg-kl-id: var(--id)): 250; else: 0)
-      + if(style(--chk >= 6): 850; style(--chk: 5): 700; style(--chk: 4): 520; style(--chk: 3) and style(--cap >= var(--dk)): 680; style(--chk: 2) and style(--cap >= var(--dk)): 220; style(--chk: 1) and style(--cap >= var(--dk)): 450; else: 0)
+      + if(style(--chk >= 6): 1250; style(--chk: 5): 700; style(--chk: 4): 520; style(--chk: 3) and style(--cap >= var(--dk)): 680; style(--chk: 2) and style(--cap >= var(--dk)): 220; style(--chk: 1) and style(--cap >= var(--dk)): 450; else: 0)
       - if(style(--mg-rep-id: var(--id)): 120; else: 0))
   ), {PV_ORD}) + {ORD_BIAS}) * 64 + var(--to));
   result: if(style(--k < var(--lim)): var(--k); else: -1);
