@@ -8,6 +8,7 @@
     "build": "python3 -m src.build",
     "audit": "python3 tools/audit.py chess.html",
     "atomic": "node tools/atomic.mjs",
+    "ui-regression": "node tools/ui_regression.mjs",
     "profile": "node tools/profile.mjs",
     "parity": "node tools/parity.mjs",
     "tactics": "node tools/tactics.mjs",
@@ -18,7 +19,7 @@
     "social": "node tools/render_social.mjs",
     "stage": "npm run build && node tools/stage_site.mjs",
     "deploy": "npm run stage && cf deploy dist",
-    "test": "npm run build && npm run audit && npm run atomic && npm run parity && npm run tactics && npm run fuzz"
+    "test": "npm run build && npm run audit && npm run atomic && npm run ui-regression && npm run parity && npm run tactics && npm run fuzz"
   },
   "devDependencies": {
     "cf": "^1.4.0",

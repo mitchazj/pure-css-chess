@@ -153,7 +153,7 @@ h1 {{
     style(--vis-go: 1): "Checkmate — White wins!";
     style(--vis-go: 2): "Checkmate — Black wins!";
     style(--vis-go: 3): "Draw — Stalemate";
-    style(--vis-ai: 1): "Black AI thinking (5-ply)…";
+    style(--vis-ai: 1): "CSS is thinking…";
     style(--vis-turn: 0): "White to move";
     else: "Black to move"
   );
@@ -172,10 +172,13 @@ h1 {{
 .meta-text {{
   font-variant-numeric: tabular-nums;
   font-size: 0.78rem; color: #8c96a6;
-  counter-reset: mc var(--vis-mc) tk var(--vis-ticks) dp var(--vis-depth);
+  counter-reset: tk var(--vis-ticks) dp var(--vis-depth);
 }}
 .meta-text::after {{
-  content: "Ply " counter(mc) " · Depth " counter(dp) " · " counter(tk) " ticks";
+  content: if(
+    style(--vis-ticks: 0): "Depth - · 0 ticks";
+    else: "Depth " counter(dp) " · " counter(tk) " ticks"
+  );
 }}
 @keyframes think-bar {{
   0%   {{ transform: translateX(-100%); }}
@@ -217,22 +220,11 @@ h1 {{
   transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }}
 .speed-pill label:hover {{ color: #d5dce6; }}
-.speed-pill .rate {{
-  font-size: 0.72rem; font-weight: 600;
-  padding: 1px 6px; border-radius: 999px;
-  background: rgba(140, 150, 166, 0.14); color: #8c96a6;
-  font-variant-numeric: tabular-nums;
-}}
 #spd-turbo:checked ~ .wake .speed-pill label[for="spd-turbo"],
 #spd-normal:checked ~ .wake .speed-pill label[for="spd-normal"],
 #spd-eco:checked ~ .wake .speed-pill label[for="spd-eco"] {{
   background: #f5f7fa; color: #14171c; font-weight: 600;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.38);
-}}
-#spd-turbo:checked ~ .wake .speed-pill label[for="spd-turbo"] .rate,
-#spd-normal:checked ~ .wake .speed-pill label[for="spd-normal"] .rate,
-#spd-eco:checked ~ .wake .speed-pill label[for="spd-eco"] .rate {{
-  background: rgba(20, 23, 28, 0.1); color: #364152;
 }}
 .ai-pill {{
   display: inline-flex; align-items: center; gap: 6px;
@@ -303,13 +295,13 @@ def emit_html_body() -> str:
         <div class="controls-panel">
           <div class="controls-row">
             <div class="speed-pill" role="radiogroup" aria-label="Clock speed">
-              <label for="spd-turbo">Turbo <span class="rate">10.8/s</span></label>
-              <label for="spd-normal">Normal <span class="rate">10.0/s</span></label>
-              <label for="spd-eco">Eco <span class="rate">5.6/s</span></label>
+              <label for="spd-turbo">Turbo</label>
+              <label for="spd-normal">Normal</label>
+              <label for="spd-eco">Eco</label>
             </div>
-            <label class="ai-pill" for="ai-toggle">Black AI</label>
+            <label class="ai-pill" for="ai-toggle">Enable AI</label>
           </div>
-          <p class="speed-note">Only affects move computation speed, not playing strength. M-series Macs should handle Turbo comfortably; step down to Normal or Eco if the board ever resets or feels unstable.</p>
+          <p class="speed-note">Turbo/Normal/Eco only affects move computation speed, not playing strength. M-series Macs should handle Turbo comfortably; step down to Normal or Eco if the board ever resets or feels unstable.</p>
         </div>
       </div>
     </div>

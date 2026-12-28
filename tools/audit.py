@@ -94,6 +94,39 @@ def audit_html(path: Path) -> int:
     if css_clean.count("(") != css_clean.count(")"):
         errors.append(f"Unbalanced parens: (={css_clean.count('(')} vs )={css_clean.count(')')}")
 
+    # Zero-JS invariant.
+    if re.search(r"<script\b", text, re.I):
+        errors.append("Found <script> tag — engine must be 100% zero-JavaScript!")
+
+    # Browser-compatibility fallback banner invariant.
+    if 'class="compat-banner"' not in body or not re.search(r"@supports\s*\([^)]*if\(", css_clean):
+        errors.append("Missing @supports (if()) .compat-banner fallback for older browsers!")
+
+    # Purely-latched --vis-* anti-flicker invariant (no combinational vars that reset on stub frames).
+    for m in re.finditer(r"(?:^|[;{}]\s*)(--vis-[a-zA-Z0-9_-]+)\s*:\s*([^;{}]+);", css_clean, re.M):
+        vname, vexpr = m.group(1), m.group(2)
+        refs = set(re.findall(r"(?:var|style)\(\s*(--[a-zA-Z0-9_-]+)", vexpr))
+        bad_refs = sorted(r for r in refs if not (r.startswith("--cur-") or r.startswith("--vis-")))
+        if bad_refs:
+            errors.append(f"Unlatched combinational dependency in {vname}: {bad_refs} (causes stub-frame flicker!)")
+
+    # Complete .board-shell firewall invariant (clamps every latch-a/latch-b register + inputs).
+    kf_a_m = re.search(r"@keyframes\s+latch-a\s*\{(.*?)\}\s*\}", css_clean, re.S)
+    shell_m = re.search(r"\.board-shell\s*\{([^}]*)\}", css_clean, re.S)
+    if kf_a_m and shell_m:
+        latch_names = re.findall(r"--a-([a-zA-Z0-9_-]+)\s*:", kf_a_m.group(1))
+        shell_decl = set(re.findall(r"(--[a-zA-Z0-9_-]+)\s*:", shell_m.group(1)))
+        missing_fw = []
+        for req in ("--input-sq", "--input-gen", "--awake"):
+            if req not in shell_decl:
+                missing_fw.append(req)
+        for lname in latch_names:
+            for pfx in ("--a-", "--b-"):
+                if f"{pfx}{lname}" not in shell_decl:
+                    missing_fw.append(f"{pfx}{lname}")
+        if missing_fw:
+            errors.append(f".board-shell firewall missing {len(missing_fw)} vars: {missing_fw[:10]}")
+
     dom_nodes = len(re.findall(r"<(?!/)([a-zA-Z][a-zA-Z0-9]*)\b", body))
     inh_false = sum(1 for v in reg_props.values() if v["inherits"] == "false")
     print(f"=== CSS Audit: {path} ===")
