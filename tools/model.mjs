@@ -169,15 +169,18 @@ export function evalSystolic(b) {
     }
   }
 
-  let okSq = -1, ekSq = -1;
+  let okSq = -1, ekSq = -1, eqSq = -1;
   for (let sq = 0; sq < 64; sq++) {
     if (b[sq] === 9 && okSq < 0) okSq = sq;
     if (b[sq] === 3 && ekSq < 0) ekSq = sq;
+    if (b[sq] === 5 && eqSq < 0) eqSq = sq;
   }
   const okR = okSq < 0 ? -1 : okSq >> 3, okC = okSq < 0 ? -1 : okSq & 7;
   const okD3 = okR - okC, okD4 = okR + okC;
   const ekR = ekSq < 0 ? -1 : ekSq >> 3, ekC = ekSq < 0 ? -1 : ekSq & 7;
   const ekD3 = ekR - ekC, ekD4 = ekR + ekC;
+  const eqR = eqSq < 0 ? -1 : eqSq >> 3, eqC = eqSq < 0 ? -1 : eqSq & 7;
+  const eqD3 = eqR - eqC, eqD4 = eqR + eqC;
 
   const ea = new Int32Array(64);
   // Count own defenders; moving pieces need cnt>=2 to exclude themselves.
@@ -230,6 +233,7 @@ export function evalSystolic(b) {
   const ev = new Int32Array(64);
   const xr = new Int32Array(64);
   const pin = new Int32Array(64);
+  const dchk = new Int32Array(64);
   const pv = new Int32Array(64);
   const hg = new Int32Array(64);
 
@@ -289,6 +293,21 @@ export function evalSystolic(b) {
       else if (okD4 === r + c && d4) pin[sq] = 4;
     }
 
+    if (b[sq] >= 7 && ekSq >= 0 && (ekC === c || ekR === r || ekD3 === r - c || ekD4 === r + c)) {
+      const ns = (rays[0][sq] >= 24 && rays[0][sq] <= 31 && rays[1][sq] >= 80 && rays[1][sq] <= 95) ||
+                 (rays[1][sq] >= 24 && rays[1][sq] <= 31 && rays[0][sq] >= 80 && rays[0][sq] <= 95);
+      const we = (rays[2][sq] >= 24 && rays[2][sq] <= 31 && rays[3][sq] >= 80 && rays[3][sq] <= 95) ||
+                 (rays[3][sq] >= 24 && rays[3][sq] <= 31 && rays[2][sq] >= 80 && rays[2][sq] <= 95);
+      const d3 = (rays[4][sq] >= 24 && rays[4][sq] <= 31 && rays[7][sq] >= 88 && rays[7][sq] <= 103) ||
+                 (rays[7][sq] >= 24 && rays[7][sq] <= 31 && rays[4][sq] >= 88 && rays[4][sq] <= 103);
+      const d4 = (rays[5][sq] >= 24 && rays[5][sq] <= 31 && rays[6][sq] >= 88 && rays[6][sq] <= 103) ||
+                 (rays[6][sq] >= 24 && rays[6][sq] <= 31 && rays[5][sq] >= 88 && rays[5][sq] <= 103);
+      if (ekC === c && ns) dchk[sq] = 1;
+      else if (ekR === r && we) dchk[sq] = 2;
+      else if (ekD3 === r - c && d3) dchk[sq] = 3;
+      else if (ekD4 === r + c && d4) dchk[sq] = 4;
+    }
+
     pv[sq] = pvalEn(b[sq]);
     hg[sq] = (b[sq] >= 7 && b[sq] !== 9 && ea[sq] > 0) ? dock(pvalOwn(b[sq]), ea[sq], soa(sq)) : 0;
   }
@@ -302,25 +321,35 @@ export function evalSystolic(b) {
 
   const fco = (to) => {
     const tr = to >> 3, tc = to & 7;
-    return ((ekR === tr && ((rays[2][to] >= 24 && rays[2][to] <= 31) || (rays[3][to] >= 24 && rays[3][to] <= 31))) ||
-            (ekC === tc && ((rays[0][to] >= 24 && rays[0][to] <= 31) || (rays[1][to] >= 24 && rays[1][to] <= 31)))) ? 1 : 0;
+    const ck = ((ekR === tr && ((rays[2][to] >= 24 && rays[2][to] <= 31) || (rays[3][to] >= 24 && rays[3][to] <= 31))) ||
+                (ekC === tc && ((rays[0][to] >= 24 && rays[0][to] <= 31) || (rays[1][to] >= 24 && rays[1][to] <= 31)))) ? 1 : 0;
+    const qa = (eqSq >= 0 && eqSq !== to && ((eqR === tr && ((rays[2][to] >= 40 && rays[2][to] <= 47) || (rays[3][to] >= 40 && rays[3][to] <= 47))) ||
+                (eqC === tc && ((rays[0][to] >= 40 && rays[0][to] <= 47) || (rays[1][to] >= 40 && rays[1][to] <= 47))))) ? 2 : 0;
+    return ck + qa;
   };
   const fcd = (to) => {
     const tr = to >> 3, tc = to & 7;
-    return ((ekD3 === tr - tc && ((rays[4][to] >= 24 && rays[4][to] <= 31) || (rays[7][to] >= 24 && rays[7][to] <= 31))) ||
-            (ekD4 === tr + tc && ((rays[5][to] >= 24 && rays[5][to] <= 31) || (rays[6][to] >= 24 && rays[6][to] <= 31)))) ? 1 : 0;
+    const ck = ((ekD3 === tr - tc && ((rays[4][to] >= 24 && rays[4][to] <= 31) || (rays[7][to] >= 24 && rays[7][to] <= 31))) ||
+                (ekD4 === tr + tc && ((rays[5][to] >= 24 && rays[5][to] <= 31) || (rays[6][to] >= 24 && rays[6][to] <= 31)))) ? 1 : 0;
+    const qa = (eqSq >= 0 && eqSq !== to && ((eqD3 === tr - tc && ((rays[4][to] >= 40 && rays[4][to] <= 47) || (rays[7][to] >= 40 && rays[7][to] <= 47))) ||
+                (eqD4 === tr + tc && ((rays[5][to] >= 40 && rays[5][to] <= 47) || (rays[6][to] >= 40 && rays[6][to] <= 47))))) ? 2 : 0;
+    return ck + qa;
   };
   const fcn = (to) => {
     const tr = to >> 3, tc = to & 7;
-    if (ekR < Math.max(0, tr - 2) || ekR > Math.min(7, tr + 2)) return 0;
+    let ck = 0, qa = 0;
     for (const [dr, dc] of KN_OFF) {
       const nr = tr + dr, nc = tc + dc;
-      if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && ekSq === nr * 8 + nc) return 1;
+      if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+        const nsq = nr * 8 + nc;
+        if (ekSq === nsq) ck = 1;
+        if (eqSq === nsq) qa = 2;
+      }
     }
-    return 0;
+    return ck + qa;
   };
 
-  return { rays, okSq, okR, okC, ekSq, ekR, ekC, ea, soa, inCheck, hasKcap, ev, xr, pin, pv, hg, h1Val, h1Sq, h2Val, fco, fcd, fcn };
+  return { rays, okSq, okR, okC, ekSq, ekR, ekC, eqSq, eqR, eqC, ea, soa, inCheck, hasKcap, ev, xr, pin, dchk, pv, hg, h1Val, h1Sq, h2Val, fco, fcd, fcn };
 }
 
 /** Reference Stage 4 movegen with packed keys and argmax. */
@@ -328,7 +357,7 @@ export function runMovegen(b, sys, { isLeaf, prevOrd, prevId, pvId, klId, repId 
   const prevFrom = Math.floor(prevId / 64);
   const prevTo = prevId % 64;
   const prevMk = (isLeaf || prevOrd >= 90000) ? 999999 : (prevOrd + ORD_BIAS) * 64 + prevTo;
-  const { rays, ea, soa, inCheck, ev, xr, pin, pv, hg, h1Val, h1Sq, h2Val, fco, fcd, fcn } = sys;
+  const { rays, ea, soa, inCheck, ev, xr, pin, dchk, pv, hg, h1Val, h1Sq, h2Val, fco, fcd, fcn } = sys;
   const leafQskip = isLeaf && inCheck === 0;
 
   let mgEpHpin = 0;
@@ -342,29 +371,53 @@ export function runMovegen(b, sys, { isLeaf, prevOrd, prevId, pvId, klId, repId 
     }
   }
 
-  const chkVal = (to, afterT) => {
-    if (afterT === 3) return 0;
-    if (afterT === 4) return isLeaf ? 0 : fco(to);
-    if (afterT === 6) return isLeaf ? 0 : fcd(to);
-    if (afterT === 5) return isLeaf ? 0 : (fco(to) || fcd(to) ? 1 : 0);
-    if (afterT === 2) return isLeaf ? 0 : fcn(to);
+  const moveAxis = (sq, to) => {
+    const r1 = sq >> 3, c1 = sq & 7, r2 = to >> 3, c2 = to & 7;
+    if (c1 === c2) return 1;
+    if (r1 === r2) return 2;
+    if (r1 - c1 === r2 - c2) return 3;
+    if (r1 + c1 === r2 + c2) return 4;
+    return 0;
+  };
+
+  const chkVal = (sq, to, afterT) => {
+    if (isLeaf) return 0;
+    const dc = (dchk[sq] > 0 && dchk[sq] !== moveAxis(sq, to)) ? 4 : 0;
+    if (afterT === 3) return dc;
+    if (afterT === 4) return dc + fco(to);
+    if (afterT === 6) return dc + fcd(to);
+    if (afterT === 5) return dc + (fco(to) | fcd(to));
+    if (afterT === 2) return dc + fcn(to);
     const tr = to >> 3, tc = to & 7;
-    return ((tr < 7 && tc > 0 && b[to + 7] === 3) || (tr < 7 && tc < 7 && b[to + 9] === 3)) ? 1 : 0;
+    const pck = ((tr < 7 && tc > 0 && b[to + 7] === 3) || (tr < 7 && tc < 7 && b[to + 9] === 3)) ? 1 : 0;
+    const pqa = ((tr < 7 && tc > 0 && b[to + 7] === 5) || (tr < 7 && tc < 7 && b[to + 9] === 5)) ? 2 : 0;
+    return dc + pck + pqa;
   };
 
   const ck = (sq, to, cap, base, mv, t8, chk, lim, isPawnPush = false) => {
     const id = sq * 64 + to;
     const e = ea[to];
     const o = mv === 0 || e === 0 ? 0 : (isPawnPush ? soa(to) : Math.max(0, soa(to) - 1));
-    const dk = (mv === 0 || e === 0) ? 0 : (o >= 1 ? Math.max(0, mv - e) : mv);
+    const dk = (mv === 0 || e === 0) ? 0
+      : (!isLeaf && chk >= 4 && e < 999) ? 0
+      : (o >= 1 ? Math.max(0, mv - e) : mv);
     let raw;
     if (isLeaf) raw = cap + base - dk;
     else if (pvId === id) raw = PV_ORD;
-    else raw = cap + base - dk
-      + (cap > 0 && cap >= dk ? 300 + cap - t8 : 0)
-      + (klId === id ? 250 : 0)
-      + (chk > 0 && cap >= dk ? 450 : 0)
-      - (repId === id ? 120 : 0);
+    else {
+      let tac = 0;
+      if (chk >= 6) tac = 850;
+      else if (chk === 5) tac = 700;
+      else if (chk === 4) tac = 520;
+      else if (chk === 3 && cap >= dk) tac = 680;
+      else if (chk === 2 && cap >= dk) tac = 220;
+      else if (chk === 1 && cap >= dk) tac = 450;
+      raw = cap + base - dk
+        + (cap > 0 && cap >= dk ? 300 + cap - t8 : 0)
+        + (klId === id ? 250 : 0)
+        + tac
+        - (repId === id ? 120 : 0);
+    }
     const cl = Math.max(-ORD_BIAS, Math.min(PV_ORD, raw));
     const k = (cl + ORD_BIAS) * 64 + to;
     return k < lim ? k : -1;
@@ -384,7 +437,7 @@ export function runMovegen(b, sys, { isLeaf, prevOrd, prevId, pvId, klId, repId 
     const intBase = leafBase + (isPromo ? 700 : 0) + (castleBonus ? castleBonus - 35 : 0);
     const base = t === 3 ? (isLeaf ? leafBase : intBase) : (isLeaf ? leafBase : intBase + hg[sq]);
     const cap = isEp ? 100 : pv[to];
-    return ck(sq, to, cap, base, mv, t8, chkVal(to, afterT), lim, isPawnPush);
+    return ck(sq, to, cap, base, mv, t8, chkVal(sq, to, afterT), lim, isPawnPush);
   };
 
   const sliderRay = (sq, dIdx, isOrtho, lim) => {
@@ -398,7 +451,7 @@ export function runMovegen(b, sys, { isLeaf, prevOrd, prevId, pvId, klId, repId 
     const mv = isQ ? 900 : (isOrtho ? 500 : 330);
     const t8 = isQ ? 112 : (isOrtho ? 62 : 41);
     const evalSq = (to) => ev[to] === 1
-      ? ck(sq, to, pv[to], (PST[t][to] - PST[t][sq]) + (isLeaf ? 0 : hg[sq]), mv, t8, chkVal(to, t), lim)
+      ? ck(sq, to, pv[to], (PST[t][to] - PST[t][sq]) + (isLeaf ? 0 : hg[sq]), mv, t8, chkVal(sq, to, t), lim)
       : -1;
 
     let best = -1;
@@ -487,7 +540,7 @@ export function runMovegen(b, sys, { isLeaf, prevOrd, prevId, pvId, klId, repId 
   const bestSee = bestId < 0 ? 0 : srcPc === 9 ? bestDelta
     : bestDelta - dock(pvalOwn(placed), ea[bestTo], bestOa);
   const bestIsCap = (capPc > 0 || (srcPc === 7 && bestTo >= 56) || isEpMove) ? 1 : 0;
-  const bestIsChk = (bestId < 0 || isLeaf) ? 0 : Math.min(1, chkVal(bestTo, placed - 6));
+  const bestIsChk = (bestId < 0 || isLeaf) ? 0 : Math.min(1, chkVal(bestFrom, bestTo, placed - 6));
 
   const leafMate = (isLeaf && inCheck > 0 && bestId < 0) ? 1 : 0;
   let leafDelta = 0;

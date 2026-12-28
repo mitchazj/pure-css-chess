@@ -11,6 +11,11 @@ def emit_props() -> list[str]:
         reg_prop("--mg-is-leaf", 0),
         reg_prop("--mg-leaf-qskip", 0),
         reg_prop("--dk", 0),
+        reg_prop("--sdc", 0),
+        reg_prop("--dc1", 0),
+        reg_prop("--dc2", 0),
+        reg_prop("--dc3", 0),
+        reg_prop("--dc4", 0),
         reg_prop("--k", 0),
         reg_prop("--isq", 0),
         reg_prop("--smv", 0),
@@ -55,53 +60,70 @@ def emit_props() -> list[str]:
     return props
 
 
-def _chk_call(to: int, after_t: int) -> str:
-    """Emit king-alignment guard before lazy check-delivery function calls."""
+def _move_axis(sq: int, to: int) -> int:
+    r1, c1 = sq >> 3, sq & 7
+    r2, c2 = to >> 3, to & 7
+    if c1 == c2:
+        return 1
+    if r1 == r2:
+        return 2
+    if r1 - c1 == r2 - c2:
+        return 3
+    if r1 + c1 == r2 + c2:
+        return 4
+    return 0
+
+
+def _direct_chk_call(to: int, after_t: int) -> str:
+    """Emit alignment-guarded direct check (+1) and enemy-queen threat (+2)."""
     if after_t == 3:
         return "0"
     tr, tc = to >> 3, to & 7
+    o_aln = f"style(--ek-r: {tr}) or style(--ek-c: {tc}) or style(--eq-r: {tr}) or style(--eq-c: {tc})"
+    d_aln = f"style(--ek-d3: {tr - tc}) or style(--ek-d4: {tr + tc}) or style(--eq-d3: {tr - tc}) or style(--eq-d4: {tr + tc})"
     if after_t == 4:
-        return f"if(style(--mg-is-leaf: 1): 0; style(--ek-r: {tr}) or style(--ek-c: {tc}): --fco{to}(); else: 0)"
+        return f"if({o_aln}: --fco{to}(); else: 0)"
     if after_t == 6:
-        return f"if(style(--mg-is-leaf: 1): 0; style(--ek-d3: {tr - tc}) or style(--ek-d4: {tr + tc}): --fcd{to}(); else: 0)"
+        return f"if({d_aln}: --fcd{to}(); else: 0)"
     if after_t == 5:
-        return (
-            f"if(style(--mg-is-leaf: 1): 0; "
-            f"style(--ek-r: {tr}) or style(--ek-c: {tc}): --fco{to}(); "
-            f"style(--ek-d3: {tr - tc}) or style(--ek-d4: {tr + tc}): --fcd{to}(); else: 0)"
-        )
+        return f"--fcq{to}()"
     if after_t == 2:
         r_lo, r_hi = max(0, tr - 2), min(7, tr + 2)
         c_lo, c_hi = max(0, tc - 2), min(7, tc + 2)
-        return (
-            f"if(style(--mg-is-leaf: 1): 0; "
-            f"style(--ek-r >= {r_lo}) and style(--ek-r <= {r_hi}) and "
-            f"style(--ek-c >= {c_lo}) and style(--ek-c <= {c_hi}): --fcn{to}(); else: 0)"
-        )
-    ps = []
+        ek_box = f"(style(--ek-r >= {r_lo}) and style(--ek-r <= {r_hi}) and style(--ek-c >= {c_lo}) and style(--ek-c <= {c_hi}))"
+        eq_box = f"(style(--eq-r >= {r_lo}) and style(--eq-r <= {r_hi}) and style(--eq-c >= {c_lo}) and style(--eq-c <= {c_hi}))"
+        return f"if({ek_box} or {eq_box}: --fcn{to}(); else: 0)"
+    pck = []
+    pqa = []
     if tr < 7 and tc > 0:
-        ps.append(f"style(--b{to + 7}: 3)")
+        pck.append(f"style(--b{to + 7}: 3)")
+        pqa.append(f"style(--b{to + 7}: 5)")
     if tr < 7 and tc < 7:
-        ps.append(f"style(--b{to + 9}: 3)")
-    return f"if({' or '.join(ps)}: 1; else: 0)" if ps else "0"
+        pck.append(f"style(--b{to + 9}: 3)")
+        pqa.append(f"style(--b{to + 9}: 5)")
+    if not pck:
+        return "0"
+    return f"calc(if({' or '.join(pck)}: 1; else: 0) + if({' or '.join(pqa)}: 2; else: 0))"
+
+
+def _chk_call(to: int, after_t: int) -> str:
+    """Emit leaf-guarded direct check (+1) and queen threat (+2); discovered check folds in --ck."""
+    dc = _direct_chk_call(to, after_t)
+    if dc == "0":
+        return "0"
+    return f"if(style(--mg-is-leaf: 1): 0; else: {dc})"
 
 
 def _chk_call_slider(to: int, is_ortho: bool) -> str:
-    """Emit alignment-guarded slider check call; queens check both axes."""
+    """Emit slider direct check/queen-attack call; queens delegate to --fcq{to}()."""
     tr, tc = to >> 3, to & 7
-    co = f"style(--ek-r: {tr}) or style(--ek-c: {tc}): --fco{to}()"
-    cd = f"style(--ek-d3: {tr - tc}) or style(--ek-d4: {tr + tc}): --fcd{to}()"
     if is_ortho:
-        return (
-            f"if(style(--mg-is-leaf: 1): 0; "
-            f"{co}; "
-            f"style(--isq: 1) and (style(--ek-d3: {tr - tc}) or style(--ek-d4: {tr + tc})): --fcd{to}(); else: 0)"
-        )
-    return (
-        f"if(style(--mg-is-leaf: 1): 0; "
-        f"{cd}; "
-        f"style(--isq: 1) and (style(--ek-r: {tr}) or style(--ek-c: {tc})): --fco{to}(); else: 0)"
-    )
+        aln = f"style(--ek-r: {tr}) or style(--ek-c: {tc}) or style(--eq-r: {tr}) or style(--eq-c: {tc})"
+        fn = f"--fco{to}()"
+    else:
+        aln = f"style(--ek-d3: {tr - tc}) or style(--ek-d4: {tr + tc}) or style(--eq-d3: {tr - tc}) or style(--eq-d4: {tr + tc})"
+        fn = f"--fcd{to}()"
+    return f"if(style(--mg-is-leaf: 1): 0; style(--isq: 1): --fcq{to}(); {aln}: {fn}; else: 0)"
 
 
 def _oa_lazy(to: int, is_king: bool = False, is_pawn_push: bool = False) -> str:
@@ -125,9 +147,20 @@ def _cand_key(sq: int, to: int, t: int, is_promo: bool = False, extra: str = "",
     if t == 3 and ord_extra:
         hg_e = f"{ord_extra}"
     cap_e = "100" if is_ep else f"var(--pv{to})"
+    dchk_var = None
+    if sq not in (0, 7, 56, 63):
+        ax = _move_axis(sq, to)
+        dchk_var = "var(--dc1)" if ax == 0 else f"var(--dc{ax})"
+    direct = _chk_call(to, after_t)
+    if dchk_var is None:
+        chk_arg = direct
+    elif direct == "0":
+        chk_arg = dchk_var
+    else:
+        chk_arg = f"calc({dchk_var} + {direct})"
     call = (
         f"--ck({sq * 64 + to},{to},{cap_e},{leaf_base},{hg_e},{mv_val},{t8},"
-        f"var(--ea{to}),{_oa_lazy(to, t == 3, is_pawn_push)},{_chk_call(to, after_t)},var(--lim))"
+        f"var(--ea{to}),{_oa_lazy(to, t == 3, is_pawn_push)},{chk_arg},var(--lim))"
     )
     guards = []
     if not skip_b_guard:
@@ -145,14 +178,16 @@ def _cand_key(sq: int, to: int, t: int, is_promo: bool = False, extra: str = "",
     return f"if({' and '.join(guards)}: {call}; else: -1)" if guards else call
 
 
-def _cand_key_slider(sq: int, to: int, is_ortho: bool) -> str:
+def _cand_key_slider(sq: int, to: int, axis: int, is_ortho: bool) -> str:
     t = 4 if is_ortho else 6
     rb_pst = PST[t][to] - PST[t][sq]
     q_pst = PST[5][to] - PST[5][sq]
     pst_e = f"{rb_pst}" if rb_pst == q_pst else f"if(style(--isq: 1): {q_pst}; else: {rb_pst})"
+    direct = _chk_call_slider(to, is_ortho)
+    chk_arg = direct if sq in (0, 7, 56, 63) else f"calc(var(--dc{axis}) + {direct})"
     call = (
         f"--ck({sq * 64 + to},{to},var(--pv{to}),{pst_e},var(--hg{sq}),var(--smv),var(--st8),"
-        f"var(--ea{to}),{_oa_lazy(to)},{_chk_call_slider(to, is_ortho)},var(--lim))"
+        f"var(--ea{to}),{_oa_lazy(to)},{chk_arg},var(--lim))"
     )
     return f"if(style(--ev{to}: 1): {call}; else: -1)"
 
@@ -176,9 +211,9 @@ def _slider_ray_key_full(sq: int, dn: str, is_ortho: bool) -> str:
     # Inside-out chain stops at blocker; qskip skips non-enemy rays.
     rvar = f"--r{dn}{sq}"
     last_to = steps[-1]
-    chain = f"if(style(--pv{last_to} > 0) or (style(--b{last_to}: 0) and style(--mg-leaf-qskip: 0)): {_cand_key_slider(sq, last_to, is_ortho)}; else: -1)"
+    chain = f"if(style(--pv{last_to} > 0) or (style(--b{last_to}: 0) and style(--mg-leaf-qskip: 0)): {_cand_key_slider(sq, last_to, axis, is_ortho)}; else: -1)"
     for to in reversed(steps[:-1]):
-        ev_sq = _cand_key_slider(sq, to, is_ortho)
+        ev_sq = _cand_key_slider(sq, to, axis, is_ortho)
         chain = (
             f"max("
             f"if(style(--pv{to} > 0) or (style(--b{to}: 0) and style(--mg-leaf-qskip: 0)): {ev_sq}; else: -1), "
@@ -203,38 +238,67 @@ def emit_fns() -> list[str]:
   result: if(style(--ea: 0): 0; style(--oa >= 1): max(0, calc(var(--mv) - var(--ea))); else: var(--mv));
 }""",
         f"""@function --ck(--id <integer>, --to <integer>, --cap <integer>, --base <integer>, --hg <integer>, --mv <integer>, --t8 <integer>, --ea <integer>, --oa <integer>, --chk <integer>, --lim <integer>) returns <integer> {{
-  --dk: if(style(--mv: 0) or style(--ea: 0): 0; style(--oa >= 2): max(0, calc(var(--mv) - var(--ea))); else: var(--mv));
+  --dk: if(style(--mv: 0) or style(--ea: 0): 0; style(--mg-is-leaf: 0) and style(--chk >= 4) and style(--ea < 999): 0; style(--oa >= 2): max(0, calc(var(--mv) - var(--ea))); else: var(--mv));
   --k: calc((clamp(-{ORD_BIAS}, if(
     style(--mg-is-leaf: 1): calc(var(--cap) + var(--base) - var(--dk));
     style(--mg-pv-id: var(--id)): {PV_ORD};
     else: calc(var(--cap) + var(--base) + var(--hg) - var(--dk)
       + if(style(--cap > 0) and style(--cap >= var(--dk)): calc(300 + var(--cap) - var(--t8)); else: 0)
       + if(style(--mg-kl-id: var(--id)): 250; else: 0)
-      + if(style(--chk > 0) and style(--cap >= var(--dk)): 450; else: 0)
+      + if(style(--chk >= 6): 850; style(--chk: 5): 700; style(--chk: 4): 520; style(--chk: 3) and style(--cap >= var(--dk)): 680; style(--chk: 2) and style(--cap >= var(--dk)): 220; style(--chk: 1) and style(--cap >= var(--dk)): 450; else: 0)
       - if(style(--mg-rep-id: var(--id)): 120; else: 0))
   ), {PV_ORD}) + {ORD_BIAS}) * 64 + var(--to));
   result: if(style(--k < var(--lim)): var(--k); else: -1);
 }}""",
     ]
 
-    # Check-delivery functions omit off-board edge rays that lack properties.
+    # Check (+1) and enemy-queen threat (+2) delivery helpers.
     for to in range(64):
         tr, tc = to >> 3, to & 7
         co_r_p = [f"(style(--r{d}{to} >= 24) and style(--r{d}{to} <= 31))" for d, ok in (("w", tc > 0), ("e", tc < 7)) if ok]
         co_c_p = [f"(style(--r{d}{to} >= 24) and style(--r{d}{to} <= 31))" for d, ok in (("n", tr > 0), ("s", tr < 7)) if ok]
+        qo_r_p = [f"(style(--r{d}{to} >= 40) and style(--r{d}{to} <= 47))" for d, ok in (("w", tc > 0), ("e", tc < 7)) if ok]
+        qo_c_p = [f"(style(--r{d}{to} >= 40) and style(--r{d}{to} <= 47))" for d, ok in (("n", tr > 0), ("s", tr < 7)) if ok]
         cd_3_p = [f"(style(--r{d}{to} >= 24) and style(--r{d}{to} <= 31))" for d, ok in (("nw", tr > 0 and tc > 0), ("se", tr < 7 and tc < 7)) if ok]
         cd_4_p = [f"(style(--r{d}{to} >= 24) and style(--r{d}{to} <= 31))" for d, ok in (("ne", tr > 0 and tc < 7), ("sw", tr < 7 and tc > 0)) if ok]
+        qd_3_p = [f"(style(--r{d}{to} >= 40) and style(--r{d}{to} <= 47))" for d, ok in (("nw", tr > 0 and tc > 0), ("se", tr < 7 and tc < 7)) if ok]
+        qd_4_p = [f"(style(--r{d}{to} >= 40) and style(--r{d}{to} <= 47))" for d, ok in (("ne", tr > 0 and tc < 7), ("sw", tr < 7 and tc > 0)) if ok]
         co_r = f"(style(--ek-r: {tr}) and ({' or '.join(co_r_p)}))"
         co_c = f"(style(--ek-c: {tc}) and ({' or '.join(co_c_p)}))"
+        qo_r = f"(style(--eq-r: {tr}) and ({' or '.join(qo_r_p)}))"
+        qo_c = f"(style(--eq-c: {tc}) and ({' or '.join(qo_c_p)}))"
         cd_parts = []
+        qd_parts = []
         if cd_3_p:
             cd_parts.append(f"(style(--ek-d3: {tr - tc}) and ({' or '.join(cd_3_p)}))")
+            qd_parts.append(f"(style(--eq-d3: {tr - tc}) and ({' or '.join(qd_3_p)}))")
         if cd_4_p:
             cd_parts.append(f"(style(--ek-d4: {tr + tc}) and ({' or '.join(cd_4_p)}))")
+            qd_parts.append(f"(style(--eq-d4: {tr + tc}) and ({' or '.join(qd_4_p)}))")
         cn_k = [f"style(--ek-sq: {(tr+dr)*8+(tc+dc)})" for dr, dc in KNIGHT_OFFSETS if 0 <= tr+dr < 8 and 0 <= tc+dc < 8]
-        fns.append(f"@function --fco{to}() returns <integer> {{ result: if({co_r} or {co_c}: 1; else: 0); }}")
-        fns.append(f"@function --fcd{to}() returns <integer> {{ result: if({' or '.join(cd_parts)}: 1; else: 0); }}")
-        fns.append(f"@function --fcn{to}() returns <integer> {{ result: if({' or '.join(cn_k)}: 1; else: 0); }}")
+        cn_q = [f"style(--eq-sq: {(tr+dr)*8+(tc+dc)})" for dr, dc in KNIGHT_OFFSETS if 0 <= tr+dr < 8 and 0 <= tc+dc < 8]
+        fns.append(
+            f"@function --fco{to}() returns <integer> {{ result: calc("
+            f"if({co_r} or {co_c}: 1; else: 0) + "
+            f"if((not style(--eq-sq: {to})) and ({qo_r} or {qo_c}): 2; else: 0)); }}"
+        )
+        fns.append(
+            f"@function --fcd{to}() returns <integer> {{ result: calc("
+            f"if({' or '.join(cd_parts)}: 1; else: 0) + "
+            f"if((not style(--eq-sq: {to})) and ({' or '.join(qd_parts)}): 2; else: 0)); }}"
+        )
+        fns.append(
+            f"@function --fcn{to}() returns <integer> {{ result: calc("
+            f"if({' or '.join(cn_k)}: 1; else: 0) + "
+            f"if({' or '.join(cn_q)}: 2; else: 0)); }}"
+        )
+        o_aln = f"style(--ek-r: {tr}) or style(--ek-c: {tc}) or style(--eq-r: {tr}) or style(--eq-c: {tc})"
+        d_aln = f"style(--ek-d3: {tr - tc}) or style(--ek-d4: {tr + tc}) or style(--eq-d3: {tr - tc}) or style(--eq-d4: {tr + tc})"
+        fns.append(
+            f"@function --fcq{to}() returns <integer> {{ result: calc("
+            f"if({o_aln}: --fco{to}(); else: 0) + "
+            f"if({d_aln}: --fcd{to}(); else: 0)); }}"
+        )
 
     # Rank argmax winners; higher square breaks --mk ties.
     for g in range(8):
@@ -260,8 +324,29 @@ def emit_fns() -> list[str]:
     )
     chk_arms = []
     for to in range(64):
-        per_t = "; ".join(f"style(--best-placed: {t + 6}): {_chk_call(to, t)}" for t in (1, 2, 4, 5, 6))
-        chk_arms.append(f"style(--best-to: {to}): min(1, if({per_t}; else: 0))")
+        per_t_parts = []
+        for t in (1, 2, 4, 5, 6):
+            dc_call = _direct_chk_call(to, t)
+            if dc_call != "0":
+                per_t_parts.append(f"style(--best-placed: {t + 6}): {dc_call}")
+        chk_arms.append(f"style(--best-to: {to}): min(1, if({'; '.join(per_t_parts)}; else: 0))")
+    dchk_from = "; ".join(f"style(--best-from: {sq}): --sdchk{sq}()" for sq in range(64) if sq not in (0, 7, 56, 63))
+
+    fns.append(
+        "@function --f-dchk-ok(--dc <integer>, --fc <integer>, --tc <integer>, --fr <integer>, --tr <integer>, "
+        "--fd3 <integer>, --td3 <integer>, --fd4 <integer>, --td4 <integer>) returns <integer> { result: if("
+        "style(--dc: 0): 0; "
+        "style(--dc: 1) and style(--fc: var(--tc)): 0; "
+        "style(--dc: 2) and style(--fr: var(--tr)): 0; "
+        "style(--dc: 3) and style(--fd3: var(--td3)): 0; "
+        "style(--dc: 4) and style(--fd4: var(--td4)): 0; "
+        "else: 1); }"
+    )
+    fns.append(
+        "@function --f-best-dchk(--dc <integer>, --fr <integer>, --fc <integer>, --tr <integer>, --tc <integer>) returns <integer> { "
+        "result: --f-dchk-ok(var(--dc), var(--fc), var(--tc), var(--fr), var(--tr), "
+        "calc(var(--fr) - var(--fc)), calc(var(--tr) - var(--tc)), calc(var(--fr) + var(--fc)), calc(var(--tr) + var(--tc))); }"
+    )
 
     fns.append(
         f"@function --f-best-delta() returns <integer> {{ result: calc("
@@ -275,22 +360,41 @@ def emit_fns() -> list[str]:
         f"@function --f-best-see() returns <integer> {{ result: calc(var(--best-delta) - if({dock_to}; else: 0)); }}"
     )
     fns.append(
-        f"@function --f-best-ischk() returns <integer> {{ result: if({'; '.join(chk_arms)}; else: 0); }}"
+        f"@function --f-best-ischk() returns <integer> {{ result: max("
+        f"--f-best-dchk(if({dchk_from}; else: 0), round(down, var(--best-from) / 8), mod(var(--best-from), 8), round(down, var(--best-to) / 8), mod(var(--best-to), 8)), "
+        f"if({'; '.join(chk_arms)}; else: 0)); }}"
     )
 
-    # Per-square movegen functions; compute local --lim and queen params once.
+    # Per-square movegen functions; compute local --lim, --sdc/--dc*, and queen params once.
     for sq in range(64):
         r, c = sq >> 3, sq & 7
         lim_decl = f"--lim: if(style(--mg-prev-from > {sq}): var(--mg-lim-hi); else: var(--mg-lim-lo));"
+        sdc_base = (
+            "" if sq in (0, 7, 56, 63) else
+            f" --sdc: if(style(--mg-is-leaf: 1) or style(--ek-sq < 0): 0; "
+            f"style(--ek-c: {c}) or style(--ek-r: {r}) or style(--ek-d3: {r - c}) or style(--ek-d4: {r + c}): --sdchk{sq}(); else: 0);"
+        )
+        def _dc_axes(axes: tuple[int, ...]) -> str:
+            if not sdc_base:
+                return ""
+            parts = [sdc_base]
+            for ax in axes:
+                if ax == 0:
+                    parts.append(" --dc1: if(style(--sdc > 0): 4; else: 0);")
+                else:
+                    parts.append(f" --dc{ax}: if(style(--sdc > 0) and (not style(--sdc: {ax})): 4; else: 0);")
+            return "".join(parts)
+
         q_ortho = f"--isq: if(style(--b{sq}: 11): 1; else: 0); --smv: if(style(--isq: 1): 900; else: 500); --st8: if(style(--isq: 1): 112; else: 62);"
         q_diag = f"--isq: if(style(--b{sq}: 11): 1; else: 0); --smv: if(style(--isq: 1): 900; else: 330); --st8: if(style(--isq: 1): 112; else: 41);"
         ro_e = f"max({', '.join(_slider_ray_key_full(sq, d, True) for d in ('n', 's', 'w', 'e'))})"
         rd_e = f"max({', '.join(_slider_ray_key_full(sq, d, False) for d in ('nw', 'ne', 'sw', 'se'))})"
-        fns.append(f"@function --sro{sq}() returns <integer> {{ {lim_decl} {q_ortho} result: {ro_e}; }}")
-        fns.append(f"@function --srd{sq}() returns <integer> {{ {lim_decl} {q_diag} result: {rd_e}; }}")
+        fns.append(f"@function --sro{sq}() returns <integer> {{ {lim_decl}{_dc_axes((1, 2))} {q_ortho} result: {ro_e}; }}")
+        fns.append(f"@function --srd{sq}() returns <integer> {{ {lim_decl}{_dc_axes((3, 4))} {q_diag} result: {rd_e}; }}")
 
         if r < 7:
             promo = (r == 6)
+            p_axes = [1]
             p_keys = [
                 _cand_key(sq, sq + 8, 1, is_promo=promo, skip_b_guard=True, is_pawn_push=True,
                           extra=f"style(--b{sq+8}: 0) and (style(--pin{sq}: 0) or style(--pin{sq}: 1))")
@@ -299,24 +403,26 @@ def emit_fns() -> list[str]:
                 p_keys.append(_cand_key(sq, sq + 16, 1, skip_b_guard=True, is_pawn_push=True,
                                         extra=f"style(--b{sq+8}: 0) and style(--b{sq+16}: 0) and (style(--pin{sq}: 0) or style(--pin{sq}: 1))"))
             if c > 0:
+                p_axes.append(4)
                 p_keys.append(_cand_key(sq, sq + 7, 1, is_promo=promo, skip_b_guard=True,
                                         extra=f"style(--pv{sq+7} > 0) and (style(--pin{sq}: 0) or style(--pin{sq}: 4))"))
                 if r == 4:
                     p_keys.append(_cand_key(sq, sq + 7, 1, skip_b_guard=True, is_ep=True,
                                             extra=f"style(--mg-ep: {sq+7}) and style(--mg-ep-hpin: 0) and (style(--pin{sq}: 0) or style(--pin{sq}: 4))"))
             if c < 7:
+                p_axes.append(3)
                 p_keys.append(_cand_key(sq, sq + 9, 1, is_promo=promo, skip_b_guard=True,
                                         extra=f"style(--pv{sq+9} > 0) and (style(--pin{sq}: 0) or style(--pin{sq}: 3))"))
                 if r == 4:
                     p_keys.append(_cand_key(sq, sq + 9, 1, skip_b_guard=True, is_ep=True,
                                             extra=f"style(--mg-ep: {sq+9}) and style(--mg-ep-hpin: 0) and (style(--pin{sq}: 0) or style(--pin{sq}: 3))"))
-            fns.append(f"@function --sp{sq}() returns <integer> {{ {lim_decl} result: max({', '.join(p_keys)}); }}")
+            fns.append(f"@function --sp{sq}() returns <integer> {{ {lim_decl}{_dc_axes(tuple(p_axes))} result: max({', '.join(p_keys)}); }}")
 
         n_keys = [
             _cand_key(sq, (r + dr) * 8 + (c + dc), 2)
             for dr, dc in KNIGHT_OFFSETS if 0 <= r + dr < 8 and 0 <= c + dc < 8
         ]
-        fns.append(f"@function --sn{sq}() returns <integer> {{ {lim_decl} result: max({', '.join(n_keys)}); }}")
+        fns.append(f"@function --sn{sq}() returns <integer> {{ {lim_decl}{_dc_axes((0,))} result: max({', '.join(n_keys)}); }}")
 
         k_keys = [
             _cand_key(sq, (r + dr) * 8 + (c + dc), 3)
@@ -331,7 +437,7 @@ def emit_fns() -> list[str]:
                 4, 2, 3, castle_bonus=40, skip_b_guard=True,
                 extra="style(--mg-can-cq: 1) and style(--in-check: 0) and style(--b3: 0) and style(--b2: 0) and style(--b1: 0) and style(--b0: 10) and style(--ea3: 0)"
             ))
-        fns.append(f"@function --sk{sq}() returns <integer> {{ {lim_decl} result: max({', '.join(k_keys)}); }}")
+        fns.append(f"@function --sk{sq}() returns <integer> {{ {lim_decl}{_dc_axes((1, 2, 3, 4))} result: max({', '.join(k_keys)}); }}")
 
     return fns
 

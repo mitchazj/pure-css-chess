@@ -35,6 +35,11 @@ def emit_props() -> list[str]:
         reg_prop("--ek-c", 4),
         reg_prop("--ek-d3", 3),
         reg_prop("--ek-d4", 11),
+        reg_prop("--eq-sq", -1),
+        reg_prop("--eq-r", -1),
+        reg_prop("--eq-c", -1),
+        reg_prop("--eq-d3", 99),
+        reg_prop("--eq-d4", 99),
         reg_prop("--h1-val", 0),
         reg_prop("--h1-sq", -1),
         reg_prop("--h2-val", 0),
@@ -198,6 +203,23 @@ def emit_fns() -> list[str]:
         else:
             fns.append(f"@function --spin{sq}() returns <integer> {{ result: 0; }}")
 
+        # Discovered-check axis (1=NS, 2=WE, 3=NWSE, 4=NESW); mirror of pin.
+        dchk_arms = []
+        if hr("n") and hr("s"):
+            d_ns = f"(style(--rn{sq} >= 24) and style(--rn{sq} <= 31) and style(--rs{sq} >= 80) and style(--rs{sq} <= 95)) or (style(--rs{sq} >= 24) and style(--rs{sq} <= 31) and style(--rn{sq} >= 80) and style(--rn{sq} <= 95))"
+            dchk_arms.append(f"style(--ek-c: {c}) and ({d_ns}): 1")
+        if hr("w") and hr("e"):
+            d_we = f"(style(--rw{sq} >= 24) and style(--rw{sq} <= 31) and style(--re{sq} >= 80) and style(--re{sq} <= 95)) or (style(--re{sq} >= 24) and style(--re{sq} <= 31) and style(--rw{sq} >= 80) and style(--rw{sq} <= 95))"
+            dchk_arms.append(f"style(--ek-r: {r}) and ({d_we}): 2")
+        if hr("nw") and hr("se"):
+            d_d3 = f"(style(--rnw{sq} >= 24) and style(--rnw{sq} <= 31) and style(--rse{sq} >= 88)) or (style(--rse{sq} >= 24) and style(--rse{sq} <= 31) and style(--rnw{sq} >= 88))"
+            dchk_arms.append(f"style(--ek-d3: {r - c}) and ({d_d3}): 3")
+        if hr("ne") and hr("sw"):
+            d_d4 = f"(style(--rne{sq} >= 24) and style(--rne{sq} <= 31) and style(--rsw{sq} >= 88)) or (style(--rsw{sq} >= 24) and style(--rsw{sq} <= 31) and style(--rne{sq} >= 88))"
+            dchk_arms.append(f"style(--ek-d4: {r + c}) and ({d_d4}): 4")
+        if dchk_arms:
+            fns.append(f"@function --sdchk{sq}() returns <integer> {{ result: if({'; '.join(dchk_arms)}; else: 0); }}")
+
     # Largest and second-largest hanging own-piece values at leaves.
     fns.append(f"@function --f-h1-val() returns <integer> {{ result: max({', '.join(f'var(--hg{sq})' for sq in range(64))}); }}")
     fns.append(
@@ -247,6 +269,16 @@ def emit_engine_decls() -> list[str]:
     decls.append("--ek-c: if(style(--ek-sq < 0): -1; else: mod(var(--ek-sq), 8));")
     decls.append("--ek-d3: calc(var(--ek-r) - var(--ek-c));")
     decls.append("--ek-d4: calc(var(--ek-r) + var(--ek-c));")
+
+    decls.append(
+        "--eq-sq: if(style(--mg-active: 0) or style(--mg-is-leaf: 1): -1; " +
+        "; ".join(f"style(--b{sq}: 5): {sq}" for sq in range(64)) +
+        "; else: -1);"
+    )
+    decls.append("--eq-r: if(style(--eq-sq < 0): -1; else: round(down, var(--eq-sq) / 8));")
+    decls.append("--eq-c: if(style(--eq-sq < 0): -1; else: mod(var(--eq-sq), 8));")
+    decls.append("--eq-d3: if(style(--eq-sq < 0): 99; else: calc(var(--eq-r) - var(--eq-c)));")
+    decls.append("--eq-d4: if(style(--eq-sq < 0): 99; else: calc(var(--eq-r) + var(--eq-c)));")
 
     # Compute --in-check via --ok-sq and --has-kcap independent of --ea.
     decls.append(

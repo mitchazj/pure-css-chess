@@ -426,7 +426,8 @@ def emit_css() -> list[str]:
     for g in range(8):
         stub_parts.append(f"--gm{g}: -1")
     stub_parts += [
-        "--ok-sq: -1", "--ek-sq: -1", "--in-check: 0", "--has-kcap: 0",
+        "--ok-sq: -1", "--ek-sq: -1", "--eq-sq: -1", "--eq-r: -1", "--eq-c: -1", "--eq-d3: 99", "--eq-d4: 99",
+        "--in-check: 0", "--has-kcap: 0",
         "--mg-active: 0", "--mg-is-leaf: 0",
         "--best-mk: -1", "--best-g: -1", "--best-from: -1", "--best-to: -1",
         "--best-ord: -99999", "--best-id: -1", "--best-delta: 0", "--best-see: 0",

@@ -81,6 +81,16 @@ const PUZZLES = [
     fen: '4k3/4r3/8/8/8/8/4R3/4K3 b - - 0 1',
     ok: (m) => m === 'e7e2',
   },
+  {
+    name: 'Avoid Nc6+ discovered-check Queen trap (Be6/Be7)',
+    fen: 'r1bqkb1r/ppp2ppp/2pn4/4N3/8/8/PPPP1PPP/RNBQR1K1 b kq - 0 1',
+    ok: (m) => m === 'c8e6' || m === 'f8e7',
+  },
+  {
+    name: 'Win Queen via discovered check (1...Nxc3+!)',
+    fen: 'r1b1r1k1/pppp1ppp/8/8/4n3/2P5/PPP2PPP/RNBQK2R b KQ - 0 1',
+    ok: (m) => m === 'e4c3',
+  },
 ];
 
 const htmlBase = fs.readFileSync(HTML_PATH, 'utf8');
