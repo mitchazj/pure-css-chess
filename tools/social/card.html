@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 1200px;
+  height: 630px;
+  overflow: hidden;
+  background: #14171c;
+  color: #e7ebf0;
+  font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.card {
+  position: relative;
+  width: 1200px;
+  height: 630px;
+  background: #14171c;
+  overflow: hidden;
+}
+.copy {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 600px;
+  padding: 64px 32px 64px 72px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.main {
+  margin-top: 40px;
+}
+h1 {
+  margin: 0;
+  font-size: 80px;
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.032em;
+  color: #f5f7fa;
+}
+.sub {
+  margin: 26px 0 0;
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1.44;
+  letter-spacing: -0.01em;
+  color: #b7c2d4;
+}
+.domain {
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: #8c96a6;
+}
+.board-wrap {
+  position: absolute;
+  top: 60px;
+  left: 620px;
+}
+.board {
+  display: grid;
+  grid-template-columns: repeat(8, 74px);
+  grid-template-rows: repeat(8, 74px);
+  border: 3px solid #2c3340;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.58);
+}
+.sq {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sq.l { background: #ead6b5; }
+.sq.d { background: #a97c52; }
+.sq.last { box-shadow: inset 0 0 0 99px rgba(243, 207, 92, 0.34); }
+.pc {
+  font-family: "Apple Symbols", "Segoe UI Symbol", "Noto Sans Symbols 2", "DejaVu Sans", serif;
+  font-size: 52px;
+  line-height: 1;
+}
+.pc.w {
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+.pc.b {
+  color: #17191e;
+  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.28);
+}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="copy">
+    <div class="main">
+      <h1>Can you beat<br>a stylesheet?</h1>
+      <p class="sub">A chess engine written entirely in CSS.<br>No JavaScript.</p>
+    </div>
+    <div class="domain">canyoubeatastylesheet.com</div>
+  </div>
+  <div class="board-wrap">
+    <!-- Italian Game middlegame after 13. Ne4 -->
+    <div class="board">
+      <!-- Rank 8 -->
+      <div class="sq l"><span class="pc b">♜&#xFE0E;</span></div>
+      <div class="sq d"></div>
+      <div class="sq l"><span class="pc b">♝&#xFE0E;</span></div>
+      <div class="sq d"><span class="pc b">♛&#xFE0E;</span></div>
+      <div class="sq l"></div>
+      <div class="sq d"><span class="pc b">♜&#xFE0E;</span></div>
+      <div class="sq l"><span class="pc b">♚&#xFE0E;</span></div>
+      <div class="sq d"></div>
+      <!-- Rank 7 -->
+      <div class="sq d"><span class="pc b">♟&#xFE0E;</span></div>
+      <div class="sq l"><span class="pc b">♟&#xFE0E;</span></div>
+      <div class="sq d"></div>
+      <div class="sq l"></div>
+      <div class="sq d"><span class="pc b">♞&#xFE0E;</span></div>
+      <div class="sq l"><span class="pc b">♟&#xFE0E;</span></div>
+      <div class="sq d"><span class="pc b">♟&#xFE0E;</span></div>
+      <div class="sq l"><span class="pc b">♟&#xFE0E;</span></div>
+      <!-- Rank 6 -->
+      <div class="sq l"></div>
+      <div class="sq d"></div>
+      <div class="sq l"><span class="pc b">♟&#xFE0E;</span></div>
+      <div class="sq d"></div>
+      <div class="sq l"></div>
+      <div class="sq d"></div>
+      <div class="sq l"></div>
+      <div class="sq d"></div>
+      <!-- Rank 5 -->
+      <div class="sq d"></div>
+      <div class="sq l"></div>
+      <div class="sq d"></div>
+      <div class="sq l"><span class="pc b">♞&#xFE0E;</span></div>
+      <div class="sq d"></div>
+      <div class="sq l"></div>
+      <div class="sq d"></div>
+      <div class="sq l"></div>
+      <!-- Rank 4 -->
+      <div class="sq l"></div>
+      <div class="sq d"></div>
+      <div class="sq l"><span class="pc w">♝&#xFE0E;</span></div>
+      <div class="sq d"><span class="pc w">♟&#xFE0E;</span></div>
+      <div class="sq l last"><span class="pc w">♞&#xFE0E;</span></div>
+      <div class="sq d"></div>
+      <div class="sq l"></div>
+      <div class="sq d"></div>
+      <!-- Rank 3 -->
+      <div class="sq d"></div>
+      <div class="sq l"><span class="pc w">♛&#xFE0E;</span></div>
+      <div class="sq d"></div>
+      <div class="sq l"></div>
+      <div class="sq d"></div>
+      <div class="sq l"><span class="pc w">♞&#xFE0E;</span></div>
+      <div class="sq d"></div>
+      <div class="sq l"></div>
+      <!-- Rank 2 -->
+      <div class="sq l"><span class="pc w">♟&#xFE0E;</span></div>
+      <div class="sq d"><span class="pc w">♟&#xFE0E;</span></div>
+      <div class="sq l"></div>
+      <div class="sq d last"></div>
+      <div class="sq l"></div>
+      <div class="sq d"><span class="pc w">♟&#xFE0E;</span></div>
+      <div class="sq l"><span class="pc w">♟&#xFE0E;</span></div>
+      <div class="sq d"><span class="pc w">♟&#xFE0E;</span></div>
+      <!-- Rank 1 -->
+      <div class="sq d"><span class="pc w">♜&#xFE0E;</span></div>
+      <div class="sq l"></div>
+      <div class="sq d"></div>
+      <div class="sq l"></div>
+      <div class="sq d"><span class="pc w">♜&#xFE0E;</span></div>
+      <div class="sq l"></div>
+      <div class="sq d"><span class="pc w">♚&#xFE0E;</span></div>
+      <div class="sq l"></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

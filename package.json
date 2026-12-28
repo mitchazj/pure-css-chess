@@ -1,0 +1,29 @@
+{
+  "name": "pure-css-chess",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "First-principles 5-ply Pure CSS chess engine using systolic 64-square ray propagation and double-pumped Ping-Pong animation latches",
+  "scripts": {
+    "build": "python3 -m src.build",
+    "audit": "python3 tools/audit.py chess.html",
+    "atomic": "node tools/atomic.mjs",
+    "profile": "node tools/profile.mjs",
+    "parity": "node tools/parity.mjs",
+    "tactics": "node tools/tactics.mjs",
+    "fuzz": "node tools/fuzz.mjs",
+    "torture": "node tools/torture.mjs",
+    "strength": "node tools/strength.mjs",
+    "live-match": "node tools/live_match.mjs",
+    "social": "node tools/render_social.mjs",
+    "stage": "npm run build && node tools/stage_site.mjs",
+    "deploy": "npm run stage && cf deploy dist",
+    "test": "npm run build && npm run audit && npm run atomic && npm run parity && npm run tactics && npm run fuzz"
+  },
+  "devDependencies": {
+    "cf": "^1.4.0",
+    "chess.js": "^1.4.0",
+    "playwright-core": "^1.59.1",
+    "stockfish": "^19.0.0"
+  }
+}
