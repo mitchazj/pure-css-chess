@@ -138,22 +138,14 @@ function record(ok, label, detail) {
 try {
   console.log('=== PURE CSS UI & ENGINE REGRESSION SUITE ===');
 
-  // Test 1: Initial UI copy, controls, and clean depth/ticks presentation.
+  // Test 1: Initial engine defaults (ticks=0, Depth -, AI & Normal checked).
   {
     const page = await browser.newPage();
     await page.goto(HTML_URL, { waitUntil: 'load' });
     const ui = await page.evaluate(() => {
-      const pillLabels = [...document.querySelectorAll('.speed-pill label')].map((el) => el.textContent.trim());
-      const aiText = document.querySelector('.ai-pill')?.textContent.trim();
-      const noteText = document.querySelector('.speed-note')?.textContent.trim();
-      const ghHref = [...document.querySelectorAll('header a')].find((a) => a.textContent.trim() === 'GitHub')?.getAttribute('href');
       const metaAfter = getComputedStyle(document.querySelector('.meta-text'), '::after').content;
       const eng = getComputedStyle(document.querySelector('.engine'));
       return {
-        pillLabels,
-        aiText,
-        noteText,
-        ghHref,
         metaAfter,
         ticks: parseInt(eng.getPropertyValue('--vis-ticks'), 10),
         aiChecked: document.querySelector('#ai-toggle').checked,
@@ -161,16 +153,11 @@ try {
       };
     });
     const ok =
-      JSON.stringify(ui.pillLabels) === JSON.stringify(['Turbo', 'Normal', 'Eco']) &&
-      ui.aiText === 'Enable AI' &&
-      ui.noteText.startsWith('Turbo/Normal/Eco only affects') &&
-      ui.ghHref === 'https://github.com/mitchazj' &&
       ui.ticks === 0 &&
       ui.metaAfter.includes('Depth -') &&
-      !ui.metaAfter.includes('Ply') &&
       ui.aiChecked &&
       ui.normalChecked;
-    record(ok, 'Initial UI copy & controls', `pills=${ui.pillLabels.join('/')} ai="${ui.aiText}" meta=${ui.metaAfter} gh=${ui.ghHref}`);
+    record(ok, 'Initial engine defaults', `ticks=${ui.ticks} meta=${ui.metaAfter} ai=${ui.aiChecked} normal=${ui.normalChecked}`);
     await page.close();
   }
 

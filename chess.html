@@ -4948,6 +4948,15 @@ h1 {
 .subtitle a:hover {
   color: #f5f7fa; border-color: rgba(245, 247, 250, 0.65);
 }
+.star-icon {
+  color: #f3cf5c;
+}
+.subtitle a.star-inline {
+  color: #d5dce6;
+}
+.subtitle a.star-inline:hover {
+  color: #f5f7fa; border-color: rgba(243, 207, 92, 0.65);
+}
 .compat-banner {
   width: 518px; max-width: 94vw;
   background: rgba(229, 72, 77, 0.14); border: 1px solid rgba(229, 72, 77, 0.45);
@@ -5211,6 +5220,69 @@ h1 {
   margin: 0; max-width: 470px; text-align: center;
   font-size: 0.76rem; line-height: 1.45; color: #7c8696;
 }
+.about {
+  width: 518px; max-width: 94vw;
+  margin-top: 28px; padding-top: 24px;
+  border-top: 1px solid #242a35;
+  display: flex; flex-direction: column; align-items: center; gap: 18px;
+  text-align: center;
+}
+.about-qa {
+  width: 100%;
+  border-collapse: collapse;
+  border: 0;
+  text-align: left;
+}
+.about-qa th, .about-qa td {
+  border: 0;
+  padding: 0;
+  vertical-align: top;
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+.about-qa th {
+  width: 38%;
+  padding-right: 18px;
+  color: #e7ebf0;
+  font-weight: 600;
+}
+.about-qa td {
+  color: #9aa4b4;
+}
+.about-qa tr + tr th, .about-qa tr + tr td {
+  padding-top: 14px;
+}
+.about .about-nudge {
+  color: #c2cbd8;
+}
+.about .about-nudge strong {
+  color: #f5f7fa; font-weight: 600;
+}
+.about code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.78rem;
+  background: #1c2129; border: 1px solid #2b323f; border-radius: 4px;
+  padding: 1px 5px; color: #e7ebf0;
+}
+.about a:not(.star-cta) {
+  color: #7cc4ff; text-decoration: none;
+  border-bottom: 1px solid rgba(124, 196, 255, 0.35);
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+.about a:not(.star-cta):hover {
+  color: #b4ddff; border-color: rgba(180, 221, 255, 0.75);
+}
+.star-cta {
+  display: inline-flex; align-items: center; gap: 6px;
+  margin-top: 10px;
+  background: #1b2028; border: 1px solid #2e3645; border-radius: 999px;
+  padding: 8px 16px;
+  font-size: 0.82rem; font-weight: 600; color: #e7ebf0; text-decoration: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+.star-cta:hover {
+  border-color: rgba(243, 207, 92, 0.55); background: #222833; color: #f5f7fa;
+}
 
 </style>
 </head>
@@ -5222,7 +5294,7 @@ h1 {
 <input class="sr-only" type="radio" name="spd" id="spd-eco">
 <header>
   <h1>Pure CSS Chess Engine</h1>
-  <div class="subtitle">Zero JavaScript. Built by <a href="https://x.com/mitchazj" target="_blank" rel="noopener">@mitchazj</a> · <a href="https://github.com/mitchazj" target="_blank" rel="noopener">GitHub</a></div>
+  <div class="subtitle">Zero JavaScript. Built by <a href="https://x.com/mitchazj" target="_blank" rel="noopener">@mitchazj</a> · <a class="star-inline" href="https://github.com/mitchazj/pure-css-chess" target="_blank" rel="noopener"><span class="star-icon" aria-hidden="true">★</span> Star the GitHub Repo</a></div>
 </header>
 <div class="compat-banner" role="alert">This engine uses CSS <code>if()</code>, range <code>style()</code> queries, and <code>@function</code>, which require <strong>Chrome 154+</strong> (or another browser with CSS Values 5 &amp; Functions support).</div>
 <div class="wake">
@@ -5254,5 +5326,20 @@ h1 {
     </div>
   </div>
 </div>
+<footer class="about">
+  <table class="about-qa">
+    <tbody>
+      <tr>
+        <th scope="row">Don't believe me?</th>
+        <td class="about-nudge">Right click, click <strong>View Source</strong>, see for yourself that there are no <code>&lt;script&gt;</code> tags here!</td>
+      </tr>
+      <tr>
+        <th scope="row">How is this remotely possible?</th>
+        <td class="about-explain"><a href="https://github.com/mitchazj/pure-css-chess#i-dont-believe-my-eyes-how-on-earth-can-css-do-this" target="_blank" rel="noopener">See this brief explanation</a>. I'm working on a youtube video to explain the depths of it.</td>
+      </tr>
+    </tbody>
+  </table>
+  <a class="star-cta" href="https://github.com/mitchazj/pure-css-chess" target="_blank" rel="noopener"><span class="star-icon" aria-hidden="true">★</span> Star the GitHub Repo</a>
+</footer>
 </body>
 </html>

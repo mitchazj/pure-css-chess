@@ -106,4 +106,6 @@ In table form:
 That's the core of it. What this engine does is swap `calc(var(--n) + 1)` for a full 64-square ray scan, move generator, and 5-ply alpha-beta search. We then just have to perf-maxx to keep blink's style recalc fast enough to beat the clock, otherwise the animation becomes unstable.
 
 ---
+The world heading the way that it is; this project is probably the last cool thing that I built an MVP of with entirely my own brain, without LLM assistance. :)
+
 a love letter to chess and CSS, by @mitchazj
